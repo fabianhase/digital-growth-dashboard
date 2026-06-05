@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>Digital Growth GmbH — BWL-Analyse</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #0f1117; color: #e8eaf0; font-size: 14px; }
+
+  .header { background: linear-gradient(135deg, #1a1d2e, #252840); padding: 24px 32px; border-bottom: 1px solid #2e3250; }
+  .header h1 { font-size: 22px; font-weight: 700; color: #fff; }
+  .header p { color: #7b82a8; margin-top: 4px; font-size: 12px; }
+  .header .constraints { margin-top: 12px; background: rgba(108,143,255,0.1); border: 1px solid #2e3250; border-radius: 8px; padding: 10px 14px; font-size: 12px; color: #a0b0d8; line-height: 2; }
+  .header .constraints strong { color: #6c8fff; }
+
+  .tabs { display: flex; gap: 4px; padding: 14px 32px 0; background: #0f1117; border-bottom: 1px solid #1e2235; flex-wrap: wrap; }
+  .tab { padding: 10px 20px; cursor: pointer; border-radius: 8px 8px 0 0; font-size: 13px; font-weight: 600; color: #7b82a8; border: 1px solid transparent; border-bottom: none; transition: all 0.2s; user-select: none; }
+  .tab.active { background: #1a1d2e; color: #6c8fff; border-color: #2e3250; }
+  .tab:hover:not(.active) { color: #c0c5e0; }
+
+  .content { padding: 24px 32px; display: none; max-width: 1300px; }
+  .content.active { display: block; }
+
+  /* KPIs */
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+  .kpi { background: #1a1d2e; border: 1px solid #2e3250; border-radius: 12px; padding: 16px 18px; }
+  .kpi label { font-size: 10px; color: #7b82a8; text-transform: uppercase; letter-spacing: 1px; display: block; }
+  .kpi .val { font-size: 22px; font-weight: 700; margin-top: 6px; }
+  .kpi .sub { font-size: 11px; color: #7b82a8; margin-top: 3px; }
+
+  /* Colors */
+  .red { color: #ff5c5c; } .green { color: #4ecf8a; } .yellow { color: #f5a623; }
+  .blue { color: #6c8fff; } .purple { color: #c084fc; } .orange { color: #fb923c; }
+
+  /* Layout */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+  .card { background: #1a1d2e; border: 1px solid #2e3250; border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+
+  .section-title { font-size: 11px; font-weight: 700; color: #c0c5e0; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; padding-bottom: 7px; border-bottom: 1px solid #1e2235; }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; }
+  th { font-size: 10px; color: #7b82a8; text-transform: uppercase; letter-spacing: 0.8px; padding: 7px 8px; border-bottom: 1px solid #2e3250; text-align: left; }
+  td { padding: 8px 8px; border-bottom: 1px solid #1e2235; font-size: 12px; }
+  tr:last-child td { border-bottom: none; }
+  tr.total td { font-weight: 700; background: #131620; border-top: 1px solid #2e3250; }
+  tr.highlight td { background: #1a2535; }
+  .right { text-align: right; }
+
+  /* Bars */
+  .bar-item { margin-bottom: 11px; }
+  .bar-label { display: flex; justify-content: space-between; font-size: 11.5px; color: #c0c5e0; margin-bottom: 5px; align-items: center; }
+  .bar-track { background: #0f1117; border-radius: 4px; height: 9px; overflow: hidden; }
+  .bar-fill { height: 9px; border-radius: 4px; }
+
+  /* Capacity bars */
+  .cap-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .cap-name { width: 110px; font-size: 11.5px; color: #c0c5e0; flex-shrink: 0; }
+  .cap-track { flex: 1; background: #0f1117; border-radius: 4px; height: 22px; overflow: hidden; }
+  .cap-fill { height: 100%; border-radius: 4px; display: flex; align-items: center; padding-left: 8px; font-size: 10.5px; font-weight: 600; color: white; min-width: 4px; }
+  .cap-tag { width: 90px; text-align: right; font-size: 11px; flex-shrink: 0; }
+
+  /* Stages */
+  .stage-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+  .stage { background: #1a1d2e; border: 1px solid #2e3250; border-radius: 12px; padding: 16px; position: relative; }
+  .stage.now { border-color: #ff5c5c; }
+  .stage.target { border-color: #4ecf8a; }
+  .badge { display: inline-block; font-size: 9.5px; font-weight: 700; padding: 2px 8px; border-radius: 12px; margin-bottom: 6px; }
+  .b-now { background: #ff5c5c25; color: #ff5c5c; }
+  .b-s1 { background: #f5a62325; color: #f5a623; }
+  .b-s2 { background: #4ecf8a25; color: #4ecf8a; }
+  .b-s3 { background: #6c8fff25; color: #6c8fff; }
+  .stage h3 { font-size: 12px; font-weight: 700; color: #fff; margin-bottom: 2px; }
+  .stage .rev { font-size: 20px; font-weight: 700; margin: 8px 0 2px; }
+  .stage .sub { font-size: 10px; color: #7b82a8; margin-bottom: 8px; }
+  .stage-detail { font-size: 11px; color: #c0c5e0; line-height: 2; border-top: 1px solid #2e3250; padding-top: 9px; margin-top: 6px; }
+  .pbox { background: #0f1117; border-radius: 8px; padding: 9px 12px; margin-top: 10px; }
+  .pbox .pl { font-size: 9px; color: #7b82a8; text-transform: uppercase; letter-spacing: 0.5px; }
+  .pbox .pv { font-size: 15px; font-weight: 700; margin-top: 3px; }
+
+  /* Info boxes */
+  .info-box { background: #1a2535; border: 1px solid #2e4060; border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; font-size: 12px; color: #a0b8d0; line-height: 1.7; }
+  .info-box strong { color: #6c8fff; }
+  .warn-box { background: #251a1a; border: 1px solid #ff5c5c40; border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; font-size: 12px; color: #ffa0a0; line-height: 1.7; }
+  .alert-box { background: #251f15; border: 1px solid #f5a62340; border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; font-size: 12px; color: #ffd580; line-height: 1.7; }
+  .success-box { background: #152518; border: 1px solid #4ecf8a40; border-radius: 10px; padding: 14px 16px; margin-top: 12px; font-size: 12px; color: #90e0b8; line-height: 1.7; }
+
+  /* Chips */
+  .chip { font-size: 9px; font-weight: 700; padding: 1px 6px; border-radius: 8px; display: inline-block; margin-left: 3px; vertical-align: middle; }
+  .chip-gf { background: #c084fc20; color: #c084fc; border: 1px solid #c084fc40; }
+  .chip-ma { background: #4ecf8a20; color: #4ecf8a; border: 1px solid #4ecf8a40; }
+  .cbadge { font-size: 9px; font-weight: 700; padding: 1px 7px; border-radius: 8px; display: inline-block; margin-left: 4px; background: #f5a62320; color: #f5a623; border: 1px solid #f5a62340; }
+
+  /* Tags */
+  .tag { font-size: 9.5px; font-weight: 700; padding: 2px 7px; border-radius: 10px; display: inline-block; }
+  .tg { background: #4ecf8a20; color: #4ecf8a; }
+  .tr { background: #ff5c5c20; color: #ff5c5c; }
+  .tb { background: #6c8fff20; color: #6c8fff; }
+  .ty { background: #f5a62320; color: #f5a623; }
+  .tp { background: #c084fc20; color: #c084fc; }
+
+  /* Slider */
+  .slider-card { background: #1a1d2e; border: 1px solid #2e3250; border-radius: 12px; padding: 20px; }
+  .sl-label { display: flex; justify-content: space-between; font-size: 12px; color: #c0c5e0; margin-bottom: 10px; }
+  .sl-label span { font-weight: 700; color: #6c8fff; font-size: 15px; }
+  input[type=range] { width: 100%; accent-color: #6c8fff; cursor: pointer; margin-bottom: 4px; height: 4px; }
+  .sl-hints { display: flex; justify-content: space-between; font-size: 10px; color: #7b82a8; margin-bottom: 18px; }
+
+  /* Result grid */
+  .rg { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-top: 14px; }
+  .ri { background: #0f1117; border-radius: 8px; padding: 12px; text-align: center; border: 1px solid #1e2235; }
+  .ri .rl { font-size: 9.5px; color: #7b82a8; text-transform: uppercase; letter-spacing: 0.5px; }
+  .ri .rv { font-size: 17px; font-weight: 700; margin-top: 4px; }
+
+  .note { font-size: 10.5px; color: #7b82a8; margin-top: 8px; }
+  .divider { height: 1px; background: #2e3250; margin: 14px 0; }
+
+  @media (max-width: 900px) {
+    .kpi-grid, .stage-grid { grid-template-columns: repeat(2,1fr); }
+    .two-col, .three-col, .hebel-grid { grid-template-columns: 1fr; }
+    .content { padding: 16px; }
+    .tabs { padding: 12px 16px 0; }
+    .header { padding: 18px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Digital Growth GmbH — BWL-Analyse &amp; Wachstumsplan</h1>
+  <p>Basis: Rechnungsstellung.xlsx · Auswertung Mai 2026 · Stand Juni 2026</p>
+  <div class="constraints">
+    <strong>Rahmenbedingungen:</strong>
+    &nbsp;👔 GF Frano &amp; Fabian: max. 3h/Tag operativ → Ziel 0h
+    &nbsp;&nbsp;|&nbsp;&nbsp;⏱ Baudi: 30h/Woche → max. 7 Projekte (bereits ausgelastet!)
+    &nbsp;&nbsp;|&nbsp;&nbsp;<span class="chip chip-gf">GF</span> Frano · Fabian &nbsp;<span class="chip chip-ma">MA</span> Lukas · Baudi · Jessica · Idris · Danica
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('status',this)">📊 Ist-Zustand</div>
+  <div class="tab" onclick="showTab('stufen',this)">📈 Stufenplan</div>
+  <div class="tab" onclick="showTab('hebel',this)">⚙️ Mitarbeiter-Hebel</div>
+  <div class="tab" onclick="showTab('preis',this)">💰 Preiserhöhung</div>
+</div>
+
+<!-- ===== TAB 1: IST-ZUSTAND ===== -->
+<div class="content active" id="tab-status">
+
+  <div class="warn-box">
+    ⚠ <strong>Kritische Lage:</strong> Gesamtumsatz 48.244 € bei 62.000 € Fixkosten = Defizit <strong>–13.756 €/Monat.</strong>
+    Mit den neuen Constraints (Baudi 30h/Wo, GF max 3h/Tag) liegt die <strong>maximale MA-Kapazität bei nur 31 Projekten = 57.350 € — das liegt UNTER Break-even.</strong>
+    Ein 5. Umsetzungs-MA ist damit keine Option, sondern strukturelle Notwendigkeit.
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi"><label>Gesamtumsatz Mai</label><div class="val yellow">48.244 €</div><div class="sub">Overall-Zeile aus Excel</div></div>
+    <div class="kpi"><label>Fixkosten / Monat</label><div class="val blue">62.000 €</div><div class="sub">inkl. 32.661 € Personal</div></div>
+    <div class="kpi"><label>Monatliches Defizit</label><div class="val red">–13.756 €</div><div class="sub">Mai 2026</div></div>
+    <div class="kpi"><label>Max. MA-Kapazität heute</label><div class="val red">31 Proj. = 57.350 €</div><div class="sub">reicht NICHT für Break-even</div></div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="section-title">Umsatz nach Person — Mai 2026 (aus Excel)</div>
+      <div class="bar-item">
+        <div class="bar-label"><span>Idris <span class="chip chip-ma">MA</span></span><span class="green"><strong>18.672 €</strong> · ~9 Proj.</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#4ecf8a"></div></div>
+      </div>
+      <div class="bar-item">
+        <div class="bar-label"><span>Baudi <span class="chip chip-ma">MA</span> <span class="cbadge">30h/Wo · MAX</span></span><span class="yellow"><strong>11.442 €</strong> · 7 Proj.</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:61%;background:#f5a623"></div></div>
+      </div>
+      <div class="bar-item">
+        <div class="bar-label"><span>Fabian <span class="chip chip-gf">GF</span> <span class="cbadge">max 3h/Tag → 0</span></span><span class="purple"><strong>5.250 €</strong> · 3 Proj. ← abgeben</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:28%;background:#c084fc"></div></div>
+      </div>
+      <div class="bar-item">
+        <div class="bar-label"><span>Lukas <span class="chip chip-ma">MA</span></span><span class="red"><strong>6.000 €</strong> · 4 Proj. ⚠</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:32%;background:#6c8fff"></div></div>
+      </div>
+      <div class="bar-item">
+        <div class="bar-label"><span>Jessica <span class="chip chip-ma">MA</span></span><span class="red"><strong>3.500 €</strong> · 2 Proj. 🚨</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:19%;background:#ff5c5c"></div></div>
+      </div>
+      <div class="bar-item">
+        <div class="bar-label"><span>Frano <span class="chip chip-gf">GF</span> <span class="cbadge">max 3h/Tag → 0</span></span><span class="purple"><strong>1.580 €</strong> · 1 Proj. ← abgeben</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:8%;background:#c084fc"></div></div>
+      </div>
+      <div class="bar-item">
+        <div class="bar-label"><span style="color:#7b82a8">Nicht zugeordnet</span><span style="color:#7b82a8">~1.800 €</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:10%;background:#2e3250"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Kapazitätsmodell (147h = 10 Proj. Vollzeit)</div>
+      <table>
+        <tr><th>Person</th><th class="right">Prod. Std./Mo</th><th class="right">Max Proj.</th><th class="right">Aktuell</th><th class="right">Potenzial</th></tr>
+        <tr><td>Idris <span class="chip chip-ma">MA</span></td><td class="right">147h</td><td class="right">10</td><td class="right green">9</td><td class="right yellow">+1</td></tr>
+        <tr><td>Baudi <span class="chip chip-ma">MA</span> <span class="cbadge">30h/Wo</span></td><td class="right orange"><strong>105h</strong></td><td class="right orange"><strong>7</strong></td><td class="right orange">7</td><td class="right" style="color:#7b82a8">± 0 voll!</td></tr>
+        <tr><td>Lukas <span class="chip chip-ma">MA</span></td><td class="right">147h</td><td class="right">10</td><td class="right red">4</td><td class="right green">+6</td></tr>
+        <tr><td>Jessica <span class="chip chip-ma">MA</span></td><td class="right">147h</td><td class="right">10</td><td class="right red">2</td><td class="right green">+8</td></tr>
+        <tr><td>Fabian <span class="chip chip-gf">GF</span> <span class="cbadge">max 3h/Tag</span></td><td class="right purple"><strong>63h</strong></td><td class="right purple"><strong>4</strong></td><td class="right purple">3</td><td class="right purple">abgeben!</td></tr>
+        <tr><td>Frano <span class="chip chip-gf">GF</span> <span class="cbadge">max 3h/Tag</span></td><td class="right purple"><strong>63h</strong></td><td class="right purple"><strong>4</strong></td><td class="right purple">1</td><td class="right purple">abgeben!</td></tr>
+        <tr class="total"><td>MA-Gesamt (ohne GF)</td><td class="right"></td><td class="right">37</td><td class="right">22</td><td class="right red">+15</td></tr>
+      </table>
+      <div class="alert-box" style="margin-top:12px">
+        ⚠ Max. 37 MA-Projekte = <strong>68.450 €</strong> — nur +6.450 € Puffer über Break-even. <strong>Baudi ist dauerhaft limitiert.</strong> Fabian ist schon fast am Tageslimit (3/4 Proj.).
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Kapazitätsauslastung visuell (% der jeweiligen Maximalkapazität)</div>
+    <div class="cap-row">
+      <div class="cap-name">Idris <span class="chip chip-ma">MA</span></div>
+      <div class="cap-track"><div class="cap-fill" style="width:90%;background:#4ecf8a">9/10 Proj. (90%)</div></div>
+      <div class="cap-tag green">fast voll ✓</div>
+    </div>
+    <div class="cap-row">
+      <div class="cap-name">Baudi <span class="chip chip-ma">MA</span> 30h</div>
+      <div class="cap-track"><div class="cap-fill" style="width:99%;background:#f5a623">7/7 Proj. — MAXIMUM</div></div>
+      <div class="cap-tag yellow">⚡ am Limit</div>
+    </div>
+    <div class="cap-row">
+      <div class="cap-name">Lukas <span class="chip chip-ma">MA</span></div>
+      <div class="cap-track"><div class="cap-fill" style="width:40%;background:#6c8fff">4/10 Proj. (40%)</div></div>
+      <div class="cap-tag red">⚠ leer</div>
+    </div>
+    <div class="cap-row">
+      <div class="cap-name">Jessica <span class="chip chip-ma">MA</span></div>
+      <div class="cap-track"><div class="cap-fill" style="width:20%;background:#ff5c5c">2/10 Proj. (20%)</div></div>
+      <div class="cap-tag red">🚨 kritisch</div>
+    </div>
+    <div class="cap-row">
+      <div class="cap-name">Fabian <span class="chip chip-gf">GF</span> max 3h/Tag</div>
+      <div class="cap-track"><div class="cap-fill" style="width:70%;background:#c084fc">3/4 Proj. (70%) → Ziel: 0</div></div>
+      <div class="cap-tag purple">abgeben ↓</div>
+    </div>
+    <div class="cap-row">
+      <div class="cap-name">Frano <span class="chip chip-gf">GF</span> max 3h/Tag</div>
+      <div class="cap-track"><div class="cap-fill" style="width:23%;background:#c084fc">1/4 Proj. → Ziel: 0</div></div>
+      <div class="cap-tag purple">abgeben ↓</div>
+    </div>
+    <div class="success-box">
+      <strong>Sofortpotenzial ohne neue Einstellung:</strong> Lukas +6 und Jessica +8 Projekte = <strong>+14 Projekte × 1.850 € = +25.900 € Zusatzumsatz.</strong> Damit wären die GF-Projekte übernehmbar und das Defizit fast geschlossen — aber selbst bei voller Auslastung aller MAs reicht die Kapazität ohne 5. MA nicht sicher für den GF-Rückzug.
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="section-title">Kostenstruktur</div>
+      <table>
+        <tr><th>Posten</th><th class="right">€/Monat</th><th class="right">Anteil</th></tr>
+        <tr><td>Personal (7 Personen)</td><td class="right">32.661 €</td><td class="right blue">52,7%</td></tr>
+        <tr><td>Miete &amp; Reinigung</td><td class="right">2.196 €</td><td class="right">3,5%</td></tr>
+        <tr><td>2 Firmenwagen</td><td class="right">1.833 €</td><td class="right">3,0%</td></tr>
+        <tr><td>Versicherungen</td><td class="right">186 €</td><td class="right">0,3%</td></tr>
+        <tr><td>Buchhaltung (Zawi)</td><td class="right">1.168 €</td><td class="right">1,9%</td></tr>
+        <tr><td>Sonstige (Tools, etc.)</td><td class="right">~23.957 €</td><td class="right">38,6%</td></tr>
+        <tr class="total"><td>Gesamt</td><td class="right">62.000 €</td><td class="right">100%</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <div class="section-title">Personalkosten</div>
+      <table>
+        <tr><th>Person</th><th>Rolle</th><th class="right">All-in/Monat</th><th class="right">Soll-Umsatz</th></tr>
+        <tr><td>Frano</td><td><span class="chip chip-gf">GF</span></td><td class="right purple">7.000 €</td><td class="right purple">0 € (Ziel)</td></tr>
+        <tr><td>Fabian</td><td><span class="chip chip-gf">GF</span></td><td class="right purple">7.000 €</td><td class="right purple">0 € (Ziel)</td></tr>
+        <tr><td>Idris</td><td><span class="chip chip-ma">MA</span></td><td class="right">4.180 €</td><td class="right green">18.500 €</td></tr>
+        <tr><td>Baudi</td><td><span class="chip chip-ma">MA</span> <span class="cbadge">30h</span></td><td class="right">5.194 €</td><td class="right yellow">12.950 €</td></tr>
+        <tr><td>Lukas</td><td><span class="chip chip-ma">MA</span></td><td class="right">5.123 €</td><td class="right green">18.500 €</td></tr>
+        <tr><td>Jessica</td><td><span class="chip chip-ma">MA</span></td><td class="right">5.000 €</td><td class="right green">18.500 €</td></tr>
+        <tr><td>Danica</td><td><span class="chip chip-ma">MA</span></td><td class="right">2.132 €</td><td class="right" style="color:#7b82a8">Buchhaltung</td></tr>
+        <tr class="total"><td>Gesamt</td><td></td><td class="right">32.661 €</td><td class="right green">68.450 €*</td></tr>
+      </table>
+      <p class="note">* Bei Vollauslastung aller MAs. Baudi max. 7 Proj. × 1.850 € = 12.950 €.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TAB 2: STUFENPLAN ===== -->
+<div class="content" id="tab-stufen">
+  <div class="info-box">
+    <strong>Kernfrage:</strong> Wann können Frano &amp; Fabian (max. 3h/Tag operativ) auf 0h runterkommen? Die Antwort: <strong>Erst mit dem 5. MA ist der GF-Rückzug wirtschaftlich tragbar.</strong> Ohne 5. MA fehlen nach GF-Rückzug 4.650 €/Monat.
+  </div>
+
+  <div class="stage-grid">
+    <div class="stage now">
+      <div class="badge b-now">JETZT</div>
+      <h3>Stufe 0 — Krisenzone</h3>
+      <div class="rev red">–13.756 €</div>
+      <div class="sub">Monatliches Defizit</div>
+      <div class="stage-detail">
+        👥 4 MA, Lukas+Jessica stark leer<br>
+        ⚡ Baudi bereits am Maximum (7/7)<br>
+        🔥 Fabian fast am 3h-Limit (3/4 Proj.)<br>
+        📁 22 MA + 4 GF-Projekte<br>
+        🚨 Jessica: nur 2 Projekte
+      </div>
+      <div class="pbox"><div class="pl">GF Zeitaufwand</div><div class="pv red">~2–3h/Tag</div></div>
+    </div>
+
+    <div class="stage">
+      <div class="badge b-s1">STUFE 1</div>
+      <h3>Stufe 1 — MAs auslasten</h3>
+      <div class="rev yellow">–950 bis –4.650 €</div>
+      <div class="sub">Nahe Break-even</div>
+      <div class="stage-detail">
+        👥 4 MAs voll ausgelastet<br>
+        📁 Lukas auf 10, Jessica auf 8 Proj.<br>
+        🎯 GF übergibt eigene Projekte ab<br>
+        💰 Preis auf 1.850 € (Neukunden)<br>
+        ⚠ Max. 31 Proj. ohne GF → knapp unter Break-even
+      </div>
+      <div class="pbox"><div class="pl">GF Zeitaufwand</div><div class="pv yellow">~0–1h/Tag</div></div>
+    </div>
+
+    <div class="stage target">
+      <div class="badge b-s2">STUFE 2 — ZIEL</div>
+      <h3>Stufe 2 — 5. MA einstellen</h3>
+      <div class="rev green">+8.650 €</div>
+      <div class="sub">GF-Rückzug möglich &amp; profitabel</div>
+      <div class="stage-detail">
+        👥 5 MAs, alle voll ausgelastet<br>
+        📁 41 Proj. à 1.850 € = 75.850 €<br>
+        💸 FK steigt auf 67.200 € (+5.200 €)<br>
+        🏆 GF = 0h operativ — komplett frei<br>
+        ✅ Strukturell gesund und skalierbar
+      </div>
+      <div class="pbox"><div class="pl">GF Zeitaufwand</div><div class="pv green">0h ✓</div></div>
+    </div>
+
+    <div class="stage">
+      <div class="badge b-s3">STUFE 3</div>
+      <h3>Stufe 3 — Wachstum</h3>
+      <div class="rev blue">+14.450 €+</div>
+      <div class="sub">Skalierter Betrieb</div>
+      <div class="stage-detail">
+        👥 6 MA + 1 Teamlead + 2 GF strat.<br>
+        📁 51 Proj. → 94.350 €<br>
+        💸 FK ~79.900 € (inkl. Teamlead)<br>
+        🏆 GF = Vertrieb, Strategie, Netzwerk<br>
+        📋 Teamlead = operative Steuerung
+      </div>
+      <div class="pbox"><div class="pl">GF Zeitaufwand</div><div class="pv blue">0h — strategisch</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Detailplan mit neuen Constraints</div>
+    <table>
+      <tr>
+        <th>Stufe</th><th>Team-Setup</th>
+        <th class="right">MA-Proj.</th><th class="right">GF-Proj.</th>
+        <th class="right">Umsatz</th><th class="right">Fixkosten</th><th class="right">Ergebnis</th>
+        <th>GF-Aufwand</th><th>Wann</th>
+      </tr>
+      <tr>
+        <td><span class="tag tr">Jetzt</span></td>
+        <td>4 MA + GF operativ (Fabian am Limit)</td>
+        <td class="right">22</td><td class="right purple">4</td>
+        <td class="right yellow">48.244 €</td><td class="right">62.000 €</td><td class="right red">–13.756 €</td>
+        <td><span class="red">~2–3h/Tag</span></td><td>Jun 26</td>
+      </tr>
+      <tr>
+        <td><span class="tag ty">S1a</span></td>
+        <td>Lukas &amp; Jessica auslasten, GF übergibt</td>
+        <td class="right">31</td><td class="right yellow">2</td>
+        <td class="right yellow">61.050 €</td><td class="right">62.000 €</td><td class="right orange">–950 €</td>
+        <td><span class="yellow">~1h/Tag</span></td><td>Jul 26</td>
+      </tr>
+      <tr>
+        <td><span class="tag ty">S1b</span></td>
+        <td>GF = 0 operativ, nur MAs (Grenze!)</td>
+        <td class="right">31</td><td class="right green">0</td>
+        <td class="right yellow">57.350 €</td><td class="right">62.000 €</td><td class="right red">–4.650 €</td>
+        <td><span class="green">0h ✓</span></td><td>Aug 26</td>
+      </tr>
+      <tr class="highlight">
+        <td><span class="tag tg">S2</span></td>
+        <td>+1 neuer MA (5. Vollzeit-PM) ← SCHLÜSSEL</td>
+        <td class="right">41</td><td class="right green">0</td>
+        <td class="right green">75.850 €</td><td class="right">67.200 €</td><td class="right green">+8.650 €</td>
+        <td><span class="green">0h ✓</span></td><td>Sep 26</td>
+      </tr>
+      <tr>
+        <td><span class="tag tb">S3</span></td>
+        <td>+1 MA + 1 Teamlead</td>
+        <td class="right">51</td><td class="right green">0</td>
+        <td class="right green">94.350 €</td><td class="right">79.900 €</td><td class="right green">+14.450 €</td>
+        <td><span class="blue">0h — strategisch</span></td><td>Q1 27</td>
+      </tr>
+    </table>
+    <div class="warn-box" style="margin-top:14px">
+      ⚠ <strong>Wichtigste Erkenntnis:</strong> Wenn die GF sich vollständig rausziehen (0 Projekte) <em>ohne 5. MA</em>, sinkt der Umsatz auf 57.350 € — das sind –4.650 € unter Break-even. Der 5. MA ist die strukturelle Voraussetzung für den GF-Rückzug, nicht nur eine Wachstumsoption.
+    </div>
+    <p class="note">* Neue MA: ~5.200 € all-in. Teamlead: ~7.500 € all-in. Baudi permanent max. 7 Proj. (30h/Wo = 105h / 14,7h je Projekt).</p>
+  </div>
+</div>
+
+<!-- ===== TAB 3: MITARBEITER-HEBEL ===== -->
+<div class="content" id="tab-hebel">
+  <div class="info-box">
+    <strong>Mitarbeiter-Hebel:</strong> Jeder neue MA übernimmt Projekte, die aktuell Frano &amp; Fabians 3h-Limit belasten. Der Hebel ist doppelt: eigener Umsatz + GF-Entlastung für Vertrieb &amp; Strategie. <strong>Fabian macht aktuell 3 von max. 4 Projekten — er ist fast am Tageslimit und muss Projekte abgeben.</strong>
+  </div>
+
+  <div class="two-col">
+    <div class="slider-card">
+      <div class="section-title">Interaktiver Hebel-Rechner — neuer MA</div>
+      <div>
+        <div class="sl-label">Projekte pro neuem MA: <span id="proj-val">10</span></div>
+        <input type="range" min="8" max="10" value="10" oninput="updateHebel()" id="proj-slider">
+        <div class="sl-hints"><span>8 (Großprojekte)</span><span>9 (Mittel)</span><span>10 (Kleinprojekte)</span></div>
+      </div>
+      <div>
+        <div class="sl-label">Preis pro Projekt: <span id="price-val">1.850</span> €</div>
+        <input type="range" min="1650" max="2200" step="50" value="1850" oninput="updateHebel()" id="price-slider">
+        <div class="sl-hints"><span>1.650 € (alt)</span><span>1.850 € (neu)</span><span>2.200 €</span></div>
+      </div>
+      <div>
+        <div class="sl-label">GF-Projekte abgegeben: <span id="gf-val">4</span></div>
+        <input type="range" min="0" max="4" value="4" oninput="updateHebel()" id="gf-slider">
+        <div class="sl-hints"><span>0 (GF behält alles)</span><span>2</span><span>4 (GF komplett frei)</span></div>
+      </div>
+      <div class="rg">
+        <div class="ri"><div class="rl">Umsatz neuer MA</div><div class="rv green" id="res-umsatz">18.500 €</div></div>
+        <div class="ri"><div class="rl">MA-Kosten all-in</div><div class="rv blue">~5.200 €</div></div>
+        <div class="ri"><div class="rl">Netto-Mehrertrag</div><div class="rv green" id="res-gewinn">+13.300 €</div></div>
+        <div class="ri"><div class="rl">GF-Stunden frei/Tag</div><div class="rv yellow" id="res-stunden">3h/Tag</div></div>
+        <div class="ri"><div class="rl">ROI der Einstellung</div><div class="rv green" id="res-roi">256%</div></div>
+        <div class="ri"><div class="rl">Ergebnis nach Einstellung</div><div class="rv" id="res-ergebnis" style="color:#4ecf8a">+8.650 €</div></div>
+      </div>
+      <div id="gf-note" class="success-box" style="margin-top:12px;font-size:11.5px">
+        ✅ Bei 4 abgegebenen GF-Projekten: GF komplett operativ frei. Gewinn: +8.650 €/Monat.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">GF-Zeitentwicklung: 3h/Tag → 0h</div>
+      <div style="font-size:11.5px;color:#7b82a8;margin-bottom:12px">Operative Kundenprojektarbeit der GF (Frano + Fabian zusammen):</div>
+      <div class="cap-row">
+        <div class="cap-name" style="font-size:11px">Jetzt (~3h/Tag)</div>
+        <div class="cap-track"><div class="cap-fill" style="width:75%;background:#ff5c5c">4 Proj. operativ (~3h/Tag)</div></div>
+      </div>
+      <div class="cap-row">
+        <div class="cap-name" style="font-size:11px">Stufe 1 (~1h)</div>
+        <div class="cap-track"><div class="cap-fill" style="width:25%;background:#f5a623">1–2 Proj. (Key Acc.)</div></div>
+      </div>
+      <div class="cap-row">
+        <div class="cap-name" style="font-size:11px">Stufe 2 (0h ✓)</div>
+        <div class="cap-track"><div class="cap-fill" style="width:2%;background:#4ecf8a"></div></div>
+        <div class="cap-tag green" style="font-size:11px">GF frei ✓</div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="section-title">Wofür Frano &amp; Fabian die Zeit nutzen sollen</div>
+      <div style="font-size:12px;color:#c0c5e0;line-height:2.2">
+        🎯 <strong>Vertrieb:</strong> +3–5 Neukunden/Monat = +5.550–9.250 €/Monat<br>
+        📊 <strong>Controlling:</strong> Marge verbessern, Pricing optimieren<br>
+        🤝 <strong>Partnerschaften:</strong> Netzwerk &amp; neue Einnahmequellen<br>
+        🏗 <strong>Systeme &amp; Prozesse:</strong> Skalierung ermöglichen<br>
+        📈 <strong>Strategie:</strong> Neue Angebotsformate, Upsell
+      </div>
+      <div class="success-box" style="margin-top:12px">
+        ⚡ Faustregel: 1 GF mit 3h/Tag mehr Vertriebszeit = realistisch <strong>+3–5 Neukunden/Monat = +5.550–9.250 € Mehrertrag</strong> — das ist mehr als der neue MA kostet.
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Projektverteilung: Ist → Stufe 1 → Stufe 2 (Ziel)</div>
+    <table>
+      <tr><th>Person</th><th>Rolle</th><th class="right">Ist-Umsatz Mai</th><th class="right">Ist-Proj.</th><th class="right">Ziel Stufe 1</th><th class="right">Ziel Stufe 2</th><th class="right">Max. Kapazität</th><th>Maßnahme</th></tr>
+      <tr>
+        <td>Idris</td><td><span class="chip chip-ma">MA</span></td>
+        <td class="right green">18.672 €</td><td class="right green">9</td><td class="right green">10</td><td class="right green">10</td><td class="right">10</td>
+        <td>+1 Projekt</td>
+      </tr>
+      <tr>
+        <td>Baudi</td><td><span class="chip chip-ma">MA</span> <span class="cbadge">30h/Wo</span></td>
+        <td class="right yellow">11.442 €</td><td class="right orange">7</td><td class="right orange">7</td><td class="right orange">7</td><td class="right orange">7 MAX</td>
+        <td style="color:#f5a623">Bereits voll — kein Potenzial</td>
+      </tr>
+      <tr>
+        <td>Lukas</td><td><span class="chip chip-ma">MA</span></td>
+        <td class="right red">6.000 €</td><td class="right red">4</td><td class="right yellow">8–10</td><td class="right green">10</td><td class="right">10</td>
+        <td style="color:#4ecf8a">Sofort auslasten — Prio 1</td>
+      </tr>
+      <tr>
+        <td>Jessica</td><td><span class="chip chip-ma">MA</span></td>
+        <td class="right red">3.500 €</td><td class="right red">2</td><td class="right yellow">6–8</td><td class="right green">10</td><td class="right">10</td>
+        <td style="color:#ff5c5c">Dringend — Ursache klären!</td>
+      </tr>
+      <tr>
+        <td>5. MA (neu)</td><td><span class="chip chip-ma">MA</span></td>
+        <td class="right" style="color:#7b82a8">—</td><td class="right" style="color:#7b82a8">—</td><td class="right" style="color:#7b82a8">—</td><td class="right green">10</td><td class="right">10</td>
+        <td style="color:#4ecf8a">Einstellen Sep 26</td>
+      </tr>
+      <tr>
+        <td>Fabian</td><td><span class="chip chip-gf">GF</span></td>
+        <td class="right purple">5.250 €</td><td class="right purple">3</td><td class="right yellow">1</td><td class="right green">0</td><td class="right purple">4 (3h/Tag)</td>
+        <td style="color:#c084fc">Projekte abgeben!</td>
+      </tr>
+      <tr>
+        <td>Frano</td><td><span class="chip chip-gf">GF</span></td>
+        <td class="right purple">1.580 €</td><td class="right purple">1</td><td class="right green">0</td><td class="right green">0</td><td class="right purple">4 (3h/Tag)</td>
+        <td style="color:#c084fc">Fast erledigt ✓</td>
+      </tr>
+      <tr class="total">
+        <td>Gesamt</td><td></td>
+        <td class="right">46.444 €</td><td class="right">26</td><td class="right yellow">32–36</td><td class="right green">47</td><td class="right">51</td><td></td>
+      </tr>
+    </table>
+  </div>
+</div>
+
+<!-- ===== TAB 4: PREISERHÖHUNG ===== -->
+<div class="content" id="tab-preis">
+  <div class="info-box">
+    <strong>Preiserhöhung 1.650 € → 1.850 € (+12,1%):</strong> Besonders wichtig jetzt, da Baudis 30h-Constraint die Gesamtkapazität dauerhaft reduziert. Der höhere Preis kompensiert das partiell. Break-even sinkt von 37,6 auf 33,5 Projekte — das entscheidet über Verlust oder Gewinn.
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="section-title">Auswirkung Preiserhöhung auf MA-Projekte</div>
+      <table>
+        <tr><th>MA-Projekte/Monat</th><th class="right">bei 1.650 €</th><th class="right">bei 1.850 €</th><th class="right">Differenz</th></tr>
+        <tr><td>22 (Ist Mai)</td><td class="right">36.300 €</td><td class="right green">40.700 €</td><td class="right green">+4.400 €</td></tr>
+        <tr><td>31 (Max. ohne 5. MA)</td><td class="right">51.150 €</td><td class="right yellow">57.350 €</td><td class="right green">+6.200 €</td></tr>
+        <tr><td>41 (Stufe 2 mit 5. MA)</td><td class="right">67.650 €</td><td class="right green">75.850 €</td><td class="right green">+8.200 €</td></tr>
+        <tr><td>Break-even (ohne 5. MA, FK 62k)</td><td class="right red">37,6 — unreachable!</td><td class="right yellow">33,5 — knapp möglich</td><td class="right green">–4 Proj.</td></tr>
+        <tr class="total"><td>Break-even (mit 5. MA, FK 67,2k)</td><td class="right yellow">40,7 Proj.</td><td class="right green">36,3 Proj.</td><td class="right green">–4,4 Proj.</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <div class="section-title">Stunden-Check: 130–150 €/h Zielkorridor</div>
+      <table>
+        <tr><th>Person</th><th class="right">Prod. Std.</th><th class="right">10 Proj. à 1.850 €</th><th class="right">Max. Proj.</th><th class="right">€/h bei Max.</th></tr>
+        <tr><td>Vollzeit MA</td><td class="right">147h/Mo</td><td class="right green">126 €/h ✓</td><td class="right">10–12</td><td class="right green">151 €/h ✓</td></tr>
+        <tr><td>Baudi (30h/Wo)</td><td class="right orange">105h/Mo</td><td class="right orange">176 €/h ⚠</td><td class="right orange">7</td><td class="right yellow">123 €/h</td></tr>
+        <tr><td>GF (3h/Tag max)</td><td class="right purple">63h/Mo</td><td class="right red">294 €/h — zu teuer!</td><td class="right purple">4</td><td class="right purple">117 €/h</td></tr>
+        <tr class="total"><td>Zielkorridor</td><td class="right">147h</td><td class="right green">10 Proj. Vollzeit ✓</td><td class="right green">10–12</td><td class="right green">130–151 €/h</td></tr>
+      </table>
+      <div class="alert-box" style="margin-top:10px">
+        ⚠ <strong>GF-Projekte sind extrem teuer:</strong> Bei max. 63h/Monat &amp; 1.850 €/Projekt liegt der Stundensatz bei 117 €/h — das ist unter dem Zielkorridor und bindet die wertvollste Ressource (GF-Zeit für Strategie).
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Gesamtszenarien mit neuen Constraints</div>
+    <table>
+      <tr>
+        <th>Szenario</th><th class="right">MA-Proj.</th><th class="right">GF-Proj.</th>
+        <th class="right">Preis</th><th class="right">Umsatz ges.</th><th class="right">Fixkosten</th>
+        <th class="right">Ergebnis</th><th>Zeitraum</th>
+      </tr>
+      <tr>
+        <td>😰 Status quo</td><td class="right">22</td><td class="right purple">4</td>
+        <td class="right">1.650 €</td><td class="right yellow">~48.244 €</td><td class="right">62.000 €</td>
+        <td class="right red">–13.756 €</td><td><span class="tag tr">kritisch</span></td>
+      </tr>
+      <tr>
+        <td>📈 Nur Preiserhöhung</td><td class="right">22</td><td class="right purple">4</td>
+        <td class="right">1.850 €</td><td class="right yellow">~64.200 €</td><td class="right">62.000 €</td>
+        <td class="right green">+2.200 €</td><td><span class="tag tb">sofort</span></td>
+      </tr>
+      <tr>
+        <td>⚡ MAs auslasten + GF übergibt</td><td class="right">31</td><td class="right yellow">2</td>
+        <td class="right">1.850 €</td><td class="right yellow">61.050 €</td><td class="right">62.000 €</td>
+        <td class="right orange">–950 €</td><td><span class="tag ty">Jul–Aug 26</span></td>
+      </tr>
+      <tr>
+        <td>🚀 MAs voll + GF = 0 (ohne 5. MA)</td><td class="right">31</td><td class="right green">0</td>
+        <td class="right">1.850 €</td><td class="right yellow">57.350 €</td><td class="right">62.000 €</td>
+        <td class="right red">–4.650 €</td><td><span class="tag ty">Aug 26</span></td>
+      </tr>
+      <tr class="highlight">
+        <td>🏆 +1 MA + Preis + MAs voll + GF = 0</td><td class="right">41</td><td class="right green">0</td>
+        <td class="right">1.850 €</td><td class="right green">75.850 €</td><td class="right">67.200 €</td>
+        <td class="right green">+8.650 €</td><td><span class="tag tg">Sep–Okt 26</span></td>
+      </tr>
+      <tr>
+        <td>🌟 Stufe 3: +2 MA + Teamlead</td><td class="right">51</td><td class="right green">0</td>
+        <td class="right">1.850 €</td><td class="right green">94.350 €</td><td class="right">79.900 €</td>
+        <td class="right green">+14.450 €</td><td><span class="tag tb">Q1 2027</span></td>
+      </tr>
+    </table>
+    <div class="warn-box" style="margin-top:14px">
+      <strong>Fazit:</strong> Die Preiserhöhung auf 1.850 € ist Sofortmaßnahme — sie bringt +2.200 € ohne Änderung am Team. Der GF-Rückzug auf 0h ist erst mit dem 5. MA wirtschaftlich. <strong>Reihenfolge: (1) Preiserhöhung sofort → (2) Lukas &amp; Jessica auslasten → (3) 5. MA einstellen → GFs sind operativ frei.</strong>
+    </div>
+    <p class="note">* Baudi dauerhaft max. 7 Projekte (30h/Wo). GF Ziel = 0 Projekte. Alle Szenarien auf Basis 1.850 €/Projekt.</p>
+  </div>
+</div>
+
+<script>
+function showTab(id, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.content').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  el.classList.add('active');
+}
+
+function updateHebel() {
+  const proj = parseInt(document.getElementById('proj-slider').value);
+  const price = parseInt(document.getElementById('price-slider').value);
+  const gfAbgabe = parseInt(document.getElementById('gf-slider').value);
+  const maCost = 5200;
+  const fixkosten = 62000;
+  const aktuellerUmsatz = 57350; // MA voll ausgelastet ohne GF
+
+  const umsatzNeuMA = proj * price;
+  const gewinn = umsatzNeuMA - maCost;
+  const roi = Math.round((gewinn / maCost) * 100);
+  const gfStunden = 3; // GF hat max 3h frei wenn MA alle Proj übernimmt
+  const gesamtErgebnis = aktuellerUmsatz + umsatzNeuMA - (fixkosten + maCost);
+  const gfFreiH = Math.round(gfAbgabe * 0.75); // ~45min pro Projekt tägl.
+
+  document.getElementById('proj-val').textContent = proj;
+  document.getElementById('price-val').textContent = price.toLocaleString('de-DE');
+  document.getElementById('gf-val').textContent = gfAbgabe;
+  document.getElementById('res-umsatz').textContent = umsatzNeuMA.toLocaleString('de-DE') + ' €';
+  document.getElementById('res-gewinn').textContent = '+' + gewinn.toLocaleString('de-DE') + ' €';
+  document.getElementById('res-roi').textContent = roi + '%';
+  document.getElementById('res-stunden').textContent = gfAbgabe === 4 ? '3h/Tag frei' : '~' + gfFreiH + 'h/Tag frei';
+  document.getElementById('res-ergebnis').textContent = (gesamtErgebnis >= 0 ? '+' : '') + gesamtErgebnis.toLocaleString('de-DE') + ' €';
+  document.getElementById('res-ergebnis').style.color = gesamtErgebnis >= 0 ? '#4ecf8a' : '#ff5c5c';
+
+  const note = document.getElementById('gf-note');
+  if (gfAbgabe === 4) {
+    note.className = 'success-box';
+    note.style.marginTop = '12px';
+    note.style.fontSize = '11.5px';
+    note.innerHTML = '✅ Bei 4 abgegebenen GF-Projekten: <strong>GF komplett operativ frei.</strong> Ergebnis: ' + (gesamtErgebnis >= 0 ? '<strong style="color:#4ecf8a">+' : '<strong style="color:#ff5c5c">') + gesamtErgebnis.toLocaleString('de-DE') + ' €</strong>/Monat.';
+  } else if (gfAbgabe === 0) {
+    note.className = 'warn-box';
+    note.style.marginTop = '12px';
+    note.style.fontSize = '11.5px';
+    note.innerHTML = '⚠ GF hält alle Projekte — kein Zeitgewinn. Der neue MA schöpft nur zusätzliche Kapazität.';
+  } else {
+    note.className = 'alert-box';
+    note.style.marginTop = '12px';
+    note.style.fontSize = '11.5px';
+    note.innerHTML = '⏳ GF gibt ' + gfAbgabe + ' Projekte ab → gewinnt ~' + gfFreiH + 'h/Tag. Ziel: alle 4 Projekte übergeben.';
+  }
+}
+</script>
+</body>
+</html>
